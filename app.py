@@ -1,12 +1,12 @@
+import os
 import shutil
 import tempfile
 from pathlib import Path
 
 import streamlit as st
+from dotenv import load_dotenv
 
 from backend import (
-    CHAT_MODEL,
-    EMBEDDING_MODEL,
     answer_question,
     build_vectorstore,
     load_pdfs,
@@ -14,6 +14,11 @@ from backend import (
     save_uploads_to_dir,
     split_docs,
 )
+
+load_dotenv(override=False)
+
+CHAT_MODEL = os.getenv("CHAT_MODEL")
+EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL")
 
 CHUNK_SIZE = 1000
 CHUNK_OVERLAP = 150

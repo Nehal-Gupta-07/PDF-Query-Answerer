@@ -8,13 +8,9 @@ DATA_DIR = Path("data")
 UPLOADS_DIR = DATA_DIR / "uploads"
 CHROMA_DIR = DATA_DIR / "chroma"
 
-load_dotenv(override=False)
-
-CHAT_MODEL = os.getenv("CHAT_MODEL")
-EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL")
-
 
 def require_api_key() -> str | None:
+    load_dotenv(override=False)
     return os.getenv("GOOGLE_API_KEY")
 
 
