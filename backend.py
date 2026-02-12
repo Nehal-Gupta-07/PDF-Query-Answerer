@@ -8,12 +8,13 @@ DATA_DIR = Path("data")
 UPLOADS_DIR = DATA_DIR / "uploads"
 CHROMA_DIR = DATA_DIR / "chroma"
 
-CHAT_MODEL = "gemini-2.5-flash"  
-EMBEDDING_MODEL = "gemini-embedding-001"  
+load_dotenv(override=False)
+
+CHAT_MODEL = os.getenv("CHAT_MODEL")
+EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL")
 
 
 def require_api_key() -> str | None:
-    load_dotenv(override=False)
     return os.getenv("GOOGLE_API_KEY")
 
 
@@ -28,16 +29,30 @@ def save_uploads_to_dir(uploaded_files, dest_dir: Path) -> list[Path]:
 
 
 def load_pdfs(pdf_paths: list[Path]):
+    import os
+    from contextlib import redirect_stderr
     try:
         from langchain_community.document_loaders import PyPDFLoader
     except Exception:  
         from langchain.document_loaders import PyPDFLoader
 
     docs = []
+    errors = []
     for p in pdf_paths:
-        loader = PyPDFLoader(str(p))
-        docs.extend(loader.load())
-    return docs
+        loaded_docs = None
+        try:
+            with open(os.devnull, 'w', encoding='utf-8') as devnull:
+                with redirect_stderr(devnull):
+                    loader = PyPDFLoader(str(p))
+                    loaded_docs = loader.load()
+            
+            if loaded_docs and len(loaded_docs) > 0:
+                docs.extend(loaded_docs)
+            else:
+                errors.append((p.name, "PDF loaded but contains no readable content"))
+        except Exception as e:
+            errors.append((p.name, f"{type(e).__name__}: {str(e)}"))
+    return docs, errors
 
 
 def split_docs(docs, chunk_size: int, chunk_overlap: int):

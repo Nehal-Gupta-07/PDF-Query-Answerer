@@ -60,14 +60,27 @@ if build_clicked:
                 saved_paths = save_uploads_to_dir(uploaded, tmp_dir)
                 st.write(f"Saved {len(saved_paths)} PDF(s).")
 
-                docs = load_pdfs(saved_paths)
-                st.write(f"Loaded {len(docs)} pages.")
+                docs, errors = load_pdfs(saved_paths)
+                
+                if errors:
+                    for filename, error_msg in errors:
+                        st.warning(f"Failed to load {filename}: {error_msg}")
+                
+                if not docs:
+                    if errors:
+                        error_details = "; ".join([f"{f}: {e}" for f, e in errors])
+                        st.error(f"No PDFs could be loaded. Errors: {error_details}")
+                    else:
+                        st.error("No PDFs could be loaded. Please check that your PDFs are valid and not corrupted.")
+                    status.update(label="Error: No PDFs loaded.", state="error", expanded=False)
+                else:
+                    st.write(f"Loaded {len(docs)} pages from {len(saved_paths) - len(errors)} PDF(s).")
 
-                splits = split_docs(docs, chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP)
-                st.write(f"Split into {len(splits)} chunks.")
+                    splits = split_docs(docs, chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP)
+                    st.write(f"Split into {len(splits)} chunks.")
 
-                st.session_state.vectorstore = build_vectorstore(splits, embedding_model=EMBEDDING_MODEL)
-                status.update(label="Index ready.", state="complete", expanded=False)
+                    st.session_state.vectorstore = build_vectorstore(splits, embedding_model=EMBEDDING_MODEL)
+                    status.update(label="Index ready.", state="complete", expanded=False)
             finally:
                 shutil.rmtree(tmp_dir, ignore_errors=True)
 
